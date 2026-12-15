@@ -1,0 +1,122 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-assoc-9411-ecu-cip
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.ecucipindustryrulecatalog.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-assoc-9411-ecu-cip")
+  (:iri-base "https://itonami.cloud/ns/ecu-cip-industry-rule-catalog#")
+
+  (class :ecu-cip-industry-rule-catalog/RegulatoryRule
+    (:extends [:kotoba/Resource])
+    (:implements [:ecu-cip-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ecu-cip-industry-rule-catalog/entityId)
+    (:required [:ecu-cip-industry-rule-catalog/entityId :ecu-cip-industry-rule-catalog/ruleCode :ecu-cip-industry-rule-catalog/ruleTitle :ecu-cip-industry-rule-catalog/ruleCategory :ecu-cip-industry-rule-catalog/effectiveDate :ecu-cip-industry-rule-catalog/revisionCount :ecu-cip-industry-rule-catalog/isActive])
+    (:invariant "Every RegulatoryRule must have at least one active ComplianceObligation linked via ruleGovernsObligation.")
+    (:meaning "governs"))
+
+  (class :ecu-cip-industry-rule-catalog/ComplianceObligation
+    (:extends [:kotoba/Resource])
+    (:implements [:ecu-cip-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ecu-cip-industry-rule-catalog/entityId)
+    (:required [:ecu-cip-industry-rule-catalog/entityId :ecu-cip-industry-rule-catalog/obligationCode :ecu-cip-industry-rule-catalog/obligationDescription :ecu-cip-industry-rule-catalog/deadlineDate :ecu-cip-industry-rule-catalog/complianceStatus :ecu-cip-industry-rule-catalog/penaltyAmount :ecu-cip-industry-rule-catalog/isWaived])
+    (:invariant "A MemberEntity with isActiveMember=true must not have any unresolved EnforcementAction.")
+    (:meaning "subject-to"))
+
+  (class :ecu-cip-industry-rule-catalog/MemberEntity
+    (:extends [:kotoba/Resource])
+    (:implements [:ecu-cip-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ecu-cip-industry-rule-catalog/entityId)
+    (:required [:ecu-cip-industry-rule-catalog/entityId :ecu-cip-industry-rule-catalog/memberRegistrationNumber :ecu-cip-industry-rule-catalog/legalName :ecu-cip-industry-rule-catalog/sectorCode :ecu-cip-industry-rule-catalog/membershipTier :ecu-cip-industry-rule-catalog/registrationDate :ecu-cip-industry-rule-catalog/annualDuesAmount])
+    (:invariant "Every EnforcementAction must have at least one AuditLedgerEntry linked via enforcementActionLoggedInAudit.")
+    (:meaning "documents"))
+
+  (class :ecu-cip-industry-rule-catalog/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:ecu-cip-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ecu-cip-industry-rule-catalog/entityId)
+    (:required [:ecu-cip-industry-rule-catalog/entityId :ecu-cip-industry-rule-catalog/auditTimestamp :ecu-cip-industry-rule-catalog/eventCode :ecu-cip-industry-rule-catalog/eventDescription :ecu-cip-industry-rule-catalog/actorIdentifier :ecu-cip-industry-rule-catalog/isVerified :ecu-cip-industry-rule-catalog/severityLevel])
+    (:invariant "A RuleRevision with isPublished=true must reference a parent RegulatoryRule that is not deprecated.")
+    (:meaning "amends"))
+
+  (class :ecu-cip-industry-rule-catalog/RuleRevision
+    (:extends [:kotoba/Resource])
+    (:implements [:ecu-cip-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ecu-cip-industry-rule-catalog/entityId)
+    (:required [:ecu-cip-industry-rule-catalog/entityId :ecu-cip-industry-rule-catalog/revisionNumber :ecu-cip-industry-rule-catalog/revisionDate :ecu-cip-industry-rule-catalog/changeSummary :ecu-cip-industry-rule-catalog/approvedBy :ecu-cip-industry-rule-catalog/isPublished])
+    (:invariant "A ComplianceObligation with complianceStatus=overdue must be linked to an EnforcementAction within 30 days.")
+    (:meaning "obligates"))
+
+  (class :ecu-cip-industry-rule-catalog/EnforcementAction
+    (:extends [:kotoba/Resource])
+    (:implements [:ecu-cip-industry-rule-catalog/DomainGovernedArtifact])
+    (:primary-key :ecu-cip-industry-rule-catalog/entityId)
+    (:required [:ecu-cip-industry-rule-catalog/entityId :ecu-cip-industry-rule-catalog/actionCode :ecu-cip-industry-rule-catalog/actionDescription :ecu-cip-industry-rule-catalog/initiationDate :ecu-cip-industry-rule-catalog/resolutionDate :ecu-cip-industry-rule-catalog/fineAmount :ecu-cip-industry-rule-catalog/isResolved])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "A formal enforcement measure taken by CIP against a member entity for non-compliance."))
+
+  (relation :ecu-cip-industry-rule-catalog/ruleGovernsObligation
+    (:from :ecu-cip-industry-rule-catalog/RegulatoryRule)
+    (:to :ecu-cip-industry-rule-catalog/ComplianceObligation)
+    (:foreign-key :ecu-cip-industry-rule-catalog/entityId))
+
+  (relation :ecu-cip-industry-rule-catalog/memberSubjectToObligation
+    (:from :ecu-cip-industry-rule-catalog/MemberEntity)
+    (:to :ecu-cip-industry-rule-catalog/ComplianceObligation)
+    (:foreign-key :ecu-cip-industry-rule-catalog/entityId))
+
+  (relation :ecu-cip-industry-rule-catalog/ruleHasRevision
+    (:from :ecu-cip-industry-rule-catalog/RegulatoryRule)
+    (:to :ecu-cip-industry-rule-catalog/RuleRevision)
+    (:foreign-key :ecu-cip-industry-rule-catalog/entityId))
+
+  (relation :ecu-cip-industry-rule-catalog/memberSubjectToEnforcement
+    (:from :ecu-cip-industry-rule-catalog/MemberEntity)
+    (:to :ecu-cip-industry-rule-catalog/EnforcementAction)
+    (:foreign-key :ecu-cip-industry-rule-catalog/entityId))
+
+  (relation :ecu-cip-industry-rule-catalog/enforcementActionLoggedInAudit
+    (:from :ecu-cip-industry-rule-catalog/EnforcementAction)
+    (:to :ecu-cip-industry-rule-catalog/AuditLedgerEntry)
+    (:foreign-key :ecu-cip-industry-rule-catalog/entityId))
+
+  (action :ecu-cip-industry-rule-catalog/publish-regulatory-rule
+    (:target :ecu-cip-industry-rule-catalog/RegulatoryRule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Publishes a new self-regulatory rule into the CIP catalog and sets it as active."))
+
+  (action :ecu-cip-industry-rule-catalog/register-member-entity
+    (:target :ecu-cip-industry-rule-catalog/MemberEntity)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Registers a new industrial or professional organization as a CIP member."))
+
+  (action :ecu-cip-industry-rule-catalog/record-audit-entry
+    (:target :ecu-cip-industry-rule-catalog/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Appends an immutable audit ledger entry documenting a compliance or enforcement event."))
+
+  (action :ecu-cip-industry-rule-catalog/initiate-enforcement-action
+    (:target :ecu-cip-industry-rule-catalog/EnforcementAction)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Initiates a formal enforcement action against a member entity for rule non-compliance."))
+
+  (action :ecu-cip-industry-rule-catalog/approve-rule-revision
+    (:target :ecu-cip-industry-rule-catalog/RuleRevision)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Approves and publishes a revision to an existing regulatory rule."))
+
+  (action :ecu-cip-industry-rule-catalog/resolve-compliance-obligation
+    (:target :ecu-cip-industry-rule-catalog/ComplianceObligation)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Marks a compliance obligation as fulfilled by the member entity."))
+
+)
